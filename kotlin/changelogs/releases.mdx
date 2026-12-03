@@ -8,19 +8,19 @@ icon: "android"
 
 <span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #10b981', borderRadius: '6px', color: '#10b981', fontWeight: '600', fontSize: '13px', marginBottom: '12px'}}>ADDED</span>
 
-- Row Delete Confirmation — new `FormConfig.rowDeleteConfirmation` option asks users to confirm before deleting table and collection rows. Off by default. The title, description and button text can be changed, with separate text for deleting several rows. `{count}` is replaced with the number of rows
-- Formula Functions — new `iff`, `average`, `avg`, `join`, `unique`, `sort`, `trim`, `toString`, `substring`, `hour`, `minute`, `second` and `time`
-- `formatDate` — new `formatDate(date, format, timezone?)` with dayjs-style tokens: `YYYY YY MMMM MMM MM M DD D dddd ddd dd d HH H hh h mm m ss s SSS Z ZZ A a`. Text inside `[...]` stays as written. Without a time zone, a table or collection cell uses its row's time zone
+- Row Delete Confirmation — added `FormConfig.rowDeleteConfirmation` (`RowDeleteConfirmationConfig`) for a confirmation prompt before row deletes, with configurable copy and `{count}` for bulk deletes. Off by default
+- Wisdom Formulas — added functions `iff`, `average`/`avg`, `join`, `unique`, `sort`, `trim`, `toString`, `substring`, `time`, `hour`/`minute`/`second`, `formatDate`, and optional time arguments for `date`
+- Wisdom Formulas — `formatDate(date, format, timezone?)` supports dayjs-style tokens: `YYYY YY MMMM MMM MM M DD D dddd ddd dd d HH H hh h mm m ss s SSS Z ZZ A a`. Text inside `[...]` stays as written. Without a time zone, a table or collection cell uses its row's time zone
 - Cell Formulas — a formula can reference a column by its `_id`, in any case, including ids that start with a digit
 
 <span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #f97316', borderRadius: '6px', color: '#f97316', fontWeight: '600', fontSize: '13px', marginBottom: '12px', marginTop: '16px'}}>CHANGED</span>
 
-- Cell Formulas — a table or collection only runs cell formulas when its field has `"formulaEngine": "wisdom"`. Without it, `=…` values show as written (**behaviour change**)
-- Cell Formulas — only text and label columns compute formulas. Other column types keep the formula as plain text (**behaviour change**)
+- Cell Formulas — table and collection cell formulas now evaluate only when the field opts into the Wisdom engine via `formulaEngine: "wisdom"`. Without it, `=…` values show as written (**behaviour change**)
+- Cell Formulas — only text and label (block) columns display cell-formula results. Other column types keep the formula as plain text (**behaviour change**)
 - Cell Formulas — an unknown name or function, or a formula that refers back to itself, now shows `Error` instead of a blank (**behaviour change**)
 - Cell Formulas — tapping a formula cell shows its formula and lets you edit it. Away from the cell it shows the result
 - Cell Formulas — `=A-2` now subtracts. It was read as `A`
-- Dates in Formulas — dates are read the same way everywhere: an ISO date-time, a date-time without a zone (taken as UTC), or a plain date (midnight UTC). For text that isn't a valid date, `date` and `formatDate` give no value, while functions such as `year`, `hour` and `dateAdd` return `0` (**behaviour change**)
+- Wisdom Formulas — dates are read the same way everywhere: an ISO date-time, a date-time without a zone (taken as UTC), or a plain date (midnight UTC). For text that isn't a valid date, `date` and `formatDate` give no value, while functions such as `year`, `hour` and `dateAdd` return `0` (**behaviour change**)
 - Column IDs — the builder no longer makes column ids that start with a digit
 
 <span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #f97316', borderRadius: '6px', color: '#f97316', fontWeight: '600', fontSize: '13px', marginBottom: '12px', marginTop: '16px'}}>FIXED</span>
