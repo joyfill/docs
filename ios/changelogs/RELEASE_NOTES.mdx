@@ -8,6 +8,33 @@ icon: "notes"
 
 ---
 
+## 3.0.0-rc34
+
+
+**Release Date:** December 3, 2026
+
+
+<span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #10b981', borderRadius: '6px', color: '#10b981', fontWeight: '600', fontSize: '13px', marginBottom: '12px'}}>ADDED</span>
+
+- **Wisdom Formulas** — added functions `iff`, `abs`, `substring`, `time`, `hour`/`minute`/`second`, `formatDate`, and optional time arguments for `date`.
+- **Cell Formulas** — label (block) columns now display their cell-formula results.
+- **Row Form Footer** — added `hideFooterInRowForm` (a `DisplayConfig` flag, also settable via `setHideFooterInRowForm(_:)`) to hide the host form footer inside the row-form modal.
+  ```swift
+  editor.setHideFooterInRowForm(true)
+  ```
+- **Row Delete Confirmation** — added `rowDeleteConfirmation` (`RowDeleteConfirmationConfig`) for a confirmation prompt before row deletes, with configurable copy and `{count}` for bulk deletes.
+
+<span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #f97316', borderRadius: '6px', color: '#f97316', fontWeight: '600', fontSize: '13px', marginBottom: '12px', marginTop: '16px'}}>CHANGED</span>
+
+- **Cell Formulas** — table and collection cell formulas now evaluate only when the field opts into the Wisdom engine via `formulaEngine: "wisdom"`.
+
+<span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #f97316', borderRadius: '6px', color: '#f97316', fontWeight: '600', fontSize: '13px', marginBottom: '12px', marginTop: '16px'}}>FIXED</span>
+
+- **Heavy Forms** — fixed a memory leak so large forms release memory when closed.
+- **Table & Collection Footer** — fixed keyboard inset leaving the footer stranded mid-screen after rotation.
+- **Form Validation** — fixed a crash from a background-thread data race during validation.
+
+
 ## 3.0.0-rc33
 
 
