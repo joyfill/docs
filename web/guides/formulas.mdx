@@ -3,7 +3,11 @@ title: "Formulas"
 icon: "calculator"
 ---
 
-Formulas enable automatic calculation of field values based on expressions that reference other fields. When a user changes a field value, all dependent formulas are automatically recalculated in the correct order, keeping your forms dynamic and always up-to-date.
+Joyfill Wisdom formulas calculate values from expressions, with automatic recalculation when their inputs change. Document formulas reference fields across a document. Starting in Web SDK **4.0.0-rc31**, Wisdom cell formulas also calculate text and label values from other columns in the same table or collection row.
+
+<Note>
+Wisdom cell formulas and the new functions described below require Web SDK **4.0.0-rc31 or later**. See the [release notes](/web/changelogs/releases#400-rc31) and [Wisdom compatibility](#wisdom-compatibility) before upgrading existing formulas.
+</Note>
 
 ## Overview
 
@@ -23,7 +27,7 @@ Formulas allow you to create calculated fields that automatically update based o
 
 ## Enabling Formulas
 
-Formulas are automatically resolved by the JoyDoc component when enabled in the `features` prop:
+To expose document formula authoring in the builder, enable `features.formulas` on `JoyDoc`. JoyDoc automatically resolves saved document formulas when values change. For table and collection cells, use the separate [Wisdom cell formula setup](#wisdom-cell-formulas).
 
 ```jsx
 import { JoyDoc } from '@builttocreate/joyfill-components';
@@ -35,7 +39,7 @@ function MyForm() {
     <JoyDoc
       doc={document}
       features={{
-        formulas: true  // Enable formulas feature
+        formulas: true  // Show document formula authoring controls
       }}
       onChange={(changelogs, updatedDoc) => {
         // Formulas are automatically resolved before onChange is called
@@ -47,9 +51,79 @@ function MyForm() {
 }
 ```
 
+## Wisdom Cell Formulas
+
+Wisdom cell formulas run in **text** and **label (`block`)** columns of tables and collections. Other column types can provide inputs to a formula, but do not evaluate formulas themselves.
+
+### Enable Wisdom for a table or collection
+
+1. **Show the builder setting.** Pass `features={{ wisdomCellFormulas: true }}` to `JoyDoc` in edit mode:
+
+   ```jsx
+   <JoyDoc doc={doc} mode="edit" features={{ wisdomCellFormulas: true }} />
+   ```
+
+2. **Choose the field's engine.** Select the table or collection and choose **Cell formula engine → Joyfill Formulas (Cross Platform)**. This saves `formulaEngine: "wisdom"` on the field. For collections, the field's engine applies to all its schemas.
+3. **Add a formula.** Put an expression beginning with `=` in a text or label column's default `value`, or in an individual cell. For example, `=quantity * unitPrice` references those column `_id` values in the current row.
+
+<Note>
+`features.wisdomCellFormulas` only shows or hides the builder setting. Saved fields with `formulaEngine: "wisdom"` calculate in fill mode, readonly views, validation, and exports even when the flag is false or omitted. `features.formulas` separately controls document formula authoring.
+
+**SDK support:** `formulaEngine: "wisdom"` is supported only by the **JS, iOS, and Kotlin SDKs**. It is **not supported by the React Native SDK**.
+</Note>
+
+You can also configure the field directly in JSON. This table field example calculates a total and then uses that result in a label:
+
+```json
+{
+  "_id": "lineItems",
+  "type": "table",
+  "formulaEngine": "wisdom",
+  "tableColumns": [
+    { "_id": "quantity", "type": "number", "title": "Quantity" },
+    { "_id": "unitPrice", "type": "number", "title": "Unit price" },
+    { "_id": "total", "type": "text", "value": "=quantity * unitPrice" },
+    { "_id": "label", "type": "block", "value": "=concat(\"Total: \", total)" }
+  ],
+  "value": [
+    { "_id": "row1", "cells": { "quantity": 2, "unitPrice": 1.125 } }
+  ]
+}
+```
+
+The row displays `2.25` in `total` and `Total: 2.25` in `label`. In a collection, define the columns in each schema's `tableColumns` and keep `formulaEngine` on the collection field.
+
+### Column defaults and cell overrides
+
+| Cell value | Behavior |
+| --- | --- |
+| Missing, `null`, or `""` | Uses the column's formula, if one is defined. |
+| A formula beginning with `=` | Uses the cell's formula instead of the column formula. |
+| A literal value, including `0`, `false`, or whitespace | Overrides the column formula. |
+
+Clear a cell override to restore the column formula. Changing a column formula updates every cell that inherits it. New rows inherit formula defaults without copying formula text into their stored cells; ordinary editable defaults only seed new rows.
+
+Calculated results are displayed without replacing stored formulas. They are supported in grid, input-group, rich-text, mapped-cell, and readonly views, and in exports including `JoyDocExporter` and `getJoyDocPrintHtml`.
+
+### Cell references and results
+
+- **Use column `_id` values.** References are case-insensitive: `=QUANTITY * unitPrice` and `=quantity * unitPrice` are equivalent. New IDs start with an ASCII letter or `_`, followed by letters, digits, or `_`. Existing IDs are not rewritten; digit-first IDs cannot be used as Wisdom identifiers.
+- **Stay within the row.** Cell formulas cannot read other rows, ranges, document fields, or columns in a parent or child collection schema. Each schema resolves only its own columns. Use a document formula for calculations across rows.
+- **Use explicit conversions.** Number columns supply numbers; dropdowns supply the selected label; multi-selects supply arrays of selected labels. Use `toNumber(textColumn)` when a text value must be numeric.
+- **Control rounding.** Results display `0` as `0`, `false` as `false`, and `null` as blank. Decimals are not rounded automatically; use `round(value, decimalPlaces)`.
+- **Check errors.** Unknown references, circular dependencies, and evaluation failures display `Error`. Formulas that depend on a failed formula also display `Error`.
+
+Title and column-letter references remain fallback aliases for existing templates, but are deprecated. Use column IDs for new formulas. Fields whose engine is missing, `"legacy"`, or unrecognized continue using the legacy Excel-style parser. Review existing expressions before switching a field to Wisdom.
+
+### Known cell formula limitations
+
+<Warning>
+In 4.0.0-rc31, calculated labels can appear blank in row-edit forms, including the rich-text row editor. Required-label validation can reject inherited formulas returning `0` or `false`, while an explicit `=null` formula can incorrectly pass. Check these cases before relying on calculated labels in row forms or required-field validation.
+</Warning>
+
 ## How Formulas Work
 
-Formulas consist of two parts:
+Document formulas consist of two parts. Unlike cell formulas, their expressions do not use a leading `=`:
 
 1. **Formula Definition** - The calculation expression stored in `doc.formulas`
 
@@ -109,7 +183,7 @@ Fields that should receive formula results have a `formulas` property:
 
 ## Field References
 
-Formulas reference fields by their `_id` property. You can reference any field in the document:
+Document formulas reference fields by their `_id` property. You can reference any field in the document. Cell formulas instead reference columns in the current row, as described in [cell references and results](#cell-references-and-results).
 
 ```jsx
 {
@@ -173,13 +247,16 @@ Formulas support standard arithmetic operations:
 
 ## Built-in Functions
 
-The formula engine includes 50+ built-in functions across multiple categories.
+Wisdom includes built-in functions for math, text, arrays, logic, and dates. The same functions are available to document formulas and Wisdom cell formulas. Add a leading `=` when using an expression in a cell or column default.
+
+**Added in 4.0.0-rc31:** `avg`, `trim`, `unique`, `sort`, `substring`, `hour`, `minute`, `second`, `time`, and `formatDate`. This release also extends `date`, `dateAdd`, and `dateSubtract` as described below.
 
 ### Math Functions
 
 ```jsx
 sum(1, 2, 3)                    // 6 - Sum of numbers or arrays
 average(10, 20, 30)             // 20 - Average of numbers
+avg([10, 20, 30])               // 20 - Alias of average; also accepts avg(10, 20, 30)
 min(5, 2, 8)                    // 2 - Minimum value
 max(5, 2, 8)                    // 8 - Maximum value
 round(3.14159, 2)               // 3.14 - Round to decimal places
@@ -199,7 +276,16 @@ contains('Hello World', 'World') // true - Check if contains substring (case-ins
 upper('hello')                  // 'HELLO' - Convert to uppercase
 lower('HELLO')                  // 'hello' - Convert to lowercase
 toNumber('123')                 // 123 - Convert string to number
+toString(123)                   // '123' - Convert value to text
+trim('  Hello World  ')         // 'Hello World' - Remove outer whitespace
+substring('abcdef', 2, 3)       // 'cde' - Start at index 2, take 3 characters
+substring('abcdef', 2)          // 'cdef' - Omit length to take the rest
+length('Joyfill')               // 7 - String length in UTF-16 code units
 ```
+
+`trim(value)` preserves internal spaces and returns `""` for `null` or `undefined`.
+
+`substring(text, start, length?)` uses a **zero-based start** and an optional **character count**, not an ending index. Negative start or length values clamp to zero; a start beyond the string's end returns `""`.
 
 ### Array Functions
 
@@ -207,7 +293,10 @@ Array functions work with table fields and other array values:
 
 ```jsx
 count(array)                    // Count elements
-length(array)                   // Alias for count
+length(array)                   // Count array items; also supports strings
+unique([3, 1, 3, 2])            // [3, 1, 2] - Remove duplicates, preserving order
+sort([10, 2, 1])                // [1, 2, 10] - Return a sorted copy
+join(['a', 'b', 'c'], '-')      // 'a-b-c' - Join values with a separator
 filter(array, predicate)        // Filter array with function
 map(array, transform)          // Transform array elements
 some(array, predicate)         // Test if some elements match
@@ -219,29 +308,99 @@ flatMap(array, transform)      // Map and flatten
 countIf(array, value)          // Count occurrences (case-insensitive)
 ```
 
+`unique(array)` preserves the first occurrence of each value. Different primitive types stay distinct (`1` and `"1"`); objects and arrays compare by identity.
+
+`sort(array)` sorts number-only arrays numerically. Other arrays sort by string representation, using case-sensitive ordering independent of the device's locale. Both `unique` and `sort` return new arrays without changing the input, and return `[]` for non-array inputs.
+
 ### Logic Functions
 
 ```jsx
-iff(condition, trueValue, falseValue)  // Conditional (if-then-else)
+if(condition, trueValue, falseValue)   // Conditional (if-then-else)
+iff(condition, trueValue, falseValue)  // Alias of if
 not(value)                            // Logical NOT
 and(true, true, false)                // Logical AND (all must be true)
 or(true, false, false)                // Logical OR (any must be true)
 empty(value)                          // Check if empty/null/undefined
 ```
 
+`if` and `iff` are equivalent in both document and Wisdom cell formulas. They evaluate the condition, then evaluate only the selected result expression.
+
+For example, `if(score >= 80, "Pass", "Retry")` returns `"Pass"` when the score is at least 80, and `"Retry"` otherwise. In a cell or column default, use `=if(score >= 80, "Pass", "Retry")`.
+
 ### Date Functions
 
 ```jsx
-now()                              // Current timestamp
-year(timestamp)                    // Extract year (returns null if timestamp is null)
-month(timestamp)                   // Extract month (1-12, returns null if timestamp is null)
-day(timestamp)                     // Extract day of month (returns null if timestamp is null)
-date(year, month, day)             // Create timestamp from components
-dateAdd(timestamp, amount, unit)   // Add time ('days', 'months', 'years', returns null if timestamp is null)
-dateSubtract(timestamp, amount, unit) // Subtract time (returns null if timestamp is null)
+now()                                  // Current epoch timestamp in milliseconds
+year(value)                            // UTC year
+month(value)                           // UTC month (1-12)
+day(value)                             // UTC day of month
+hour(value)                            // UTC hour (0-23)
+minute(value)                          // UTC minute (0-59)
+second(value)                          // UTC second (0-59)
+date(year, month, day, hour?, minute?, second?) // Create a UTC timestamp
+time(hour, minute, second)             // Time on January 1, 1970 UTC, in milliseconds
+dateAdd(value, amount, unit)           // Add time to a date
+dateSubtract(value, amount, unit)      // Subtract time from a date
+formatDate(value, format, timezone?)   // Format a date as text
 ```
 
-**Important:** Date functions preserve null values. If a date field is null/empty, date functions return null rather than treating it as the current date.
+`date` uses months **1–12**; omitted hours, minutes, and seconds default to zero. `time(1, 2, 3)` returns `3723000`, representing 01:02:03 UTC on January 1, 1970.
+
+`dateAdd` and `dateSubtract` accept `"years"`, `"months"`, `"weeks"`, `"days"`, `"hours"`, `"minutes"`, `"seconds"`, and `"milliseconds"`. Fractional sub-day amounts are supported, such as `1.5` hours.
+
+```js
+hour(date(2024, 1, 2, 3, 4, 5))                          // 3
+minute(dateSubtract(date(2024, 1, 2, 3, 4), 2, 'minutes')) // 2
+second(dateAdd(date(2024, 1, 2, 3, 4, 5), 10, 'seconds'))  // 15
+formatDate(dateAdd(date(2024, 1, 2, 3), 1.5, 'hours'), 'HH:mm', 'UTC') // '04:30'
+```
+
+#### Date inputs and timezones
+
+| Input | Interpretation |
+| --- | --- |
+| A number, including small values such as `1000` | UTC epoch **milliseconds**, never seconds. `second(1000)` returns `1`. |
+| An ISO calendar date, such as `"2024-01-02"` | Midnight UTC. |
+| An ISO timestamp without an offset, such as `"2024-01-02T03:04:05"` | UTC. |
+| An ISO timestamp with `Z` or an offset, such as `"2024-01-02T03:04:05+02:00"` | Honors the supplied offset. Fractional seconds support up to three digits. |
+| `null` or `undefined` | Date functions return `null`. |
+| Invalid dates, numeric strings, ambiguous non-ISO strings, booleans, or non-finite numbers | Formula error. Convert numeric strings with `toNumber()` first. |
+
+An empty string is not a valid date. Use a null check for optional date inputs. Invalid ISO dates such as `"2024-02-30"` are rejected. Calendar constructors and month/year arithmetic retain calendar overflow behavior; for example, `date(2024, 2, 30)` produces March 1, 2024.
+
+`year`, `month`, `day`, `hour`, `minute`, and `second` always extract **UTC** components. `formatDate` uses its optional third argument to choose a display timezone:
+
+```js
+formatDate('2024-01-02T03:04:05Z', 'YYYY-MM-DD HH:mm:ss', 'UTC')
+// '2024-01-02 03:04:05'
+
+formatDate('2024-01-02T03:04:05Z', 'YYYY-MM-DD HH:mm:ss', 'America/New_York')
+// '2024-01-01 22:04:05'
+```
+
+Pass `"UTC"` or an IANA timezone such as `"America/New_York"`. **Omitting the timezone uses the device's timezone**, so displayed text can differ between devices or export environments. Invalid timezone names produce formula errors.
+
+Common format tokens are `YYYY` (year), `MM` (month), `DD` (day), `HH` (24-hour clock), `mm` (minutes), and `ss` (seconds). Token case matters. Use square brackets for literal text, such as `"YYYY-MM-DD [at] HH:mm"`.
+
+## Wisdom Compatibility
+
+Starting in 4.0.0-rc31, document and Wisdom cell formulas support Wisdom expressions rather than unrestricted JavaScript. Supported expressions include arithmetic, comparisons, literals, arrays, object values, data property access, built-in functions, and `=>` / `->` lambdas. JavaScript globals, host methods, assignments, and statements are unavailable.
+
+**Before upgrading existing Wisdom formulas:**
+
+1. Replace JavaScript-dependent expressions with supported built-ins:
+
+   | Existing expression | Wisdom expression |
+   | --- | --- |
+   | `Math.round(total)` | `round(total)` |
+   | `name.trim()` | `trim(name)` |
+   | `items.map(item => item.price)` | `map(items, item => item.price)` |
+   | `Date.now()` | `now()` |
+
+2. Check date values against the [date input rules](#date-inputs-and-timezones), and choose an explicit timezone when formatted output must match across devices.
+3. Test formulas with populated and empty inputs, including dependent calculations and exports.
+
+Legacy Excel-style cell formulas retain their existing parser until you explicitly select the Wisdom engine for a field.
 
 ## Arrow Functions (Lambda Functions)
 
@@ -594,6 +753,8 @@ The system automatically detects that `multiplySum` depends on `sum`, so it eval
 
 ## Field Types and Formulas
 
+This section describes **document formula** destinations. For table and collection cells, only text and label (`block`) columns evaluate Wisdom formulas.
+
 ### Supported Field Types
 
 Formulas can write calculated values to:
@@ -626,7 +787,7 @@ These field types do NOT support formula writes:
 
 - `collection`
 
-**Note:** While table and collection fields cannot receive formula results, you can read their values in formulas (e.g., `sum(map(table1, (row) => row.price))`).
+**Note:** Document formulas cannot replace an entire table or collection value, but can read their values (e.g., `sum(map(table1, (row) => row.price))`). Individual text and label cells can calculate values using [Wisdom cell formulas](#wisdom-cell-formulas).
 
 ## Common Patterns
 
@@ -709,13 +870,15 @@ A field can have both formulas and conditional logic:
 
 ## Error Handling
 
-Formulas are evaluated automatically by JoyDoc. If a formula has errors:
+Document formulas are evaluated automatically by JoyDoc. If a document formula has errors:
 
 1. The formula is skipped (doesn't crash the form)
 
 2. Other formulas continue to evaluate
 
 3. The field retains its previous value
+
+Wisdom cell formulas display `Error` for evaluation failures, including unknown references and circular dependencies. Their dependent cells also display `Error`.
 
 **Common Errors:**
 
@@ -749,13 +912,22 @@ Formulas are evaluated automatically by JoyDoc. If a formula has errors:
 
 ### Formula Not Updating
 
-1. **Check Formula Feature** - Ensure `features.formulas: true` is set
+For document formulas:
+
+1. **Check Formula Definition** - Ensure the formula is defined in `doc.formulas`
 
 2. **Check Formula Application** - Ensure field has `formulas` array with correct `formula` reference
 
 3. **Verify Field References** - Ensure field IDs in expression match actual field IDs
 
 4. **Check Field Type** - Ensure field type supports formula writes
+
+For Wisdom cell formulas:
+
+1. **Check the Field Engine** - Set `formulaEngine: "wisdom"` on the table or collection field. The builder feature flag alone does not select the engine.
+2. **Check the Column Type** - Use a text or label (`block`) column, with a formula beginning with `=`.
+3. **Check Cell Overrides** - A literal value or cell formula overrides the column formula. Clear it to restore inheritance.
+4. **Check Column References** - Use valid column IDs from the same row and collection schema.
 
 ### Formula Errors
 

@@ -4,6 +4,75 @@ description: "Complete changelog of Joyfill Web SDK releases"
 icon: "globe"
 ---
 
+## 4.0.0-rc31
+
+**Release Date:** December 3rd, 2026
+
+This release adds Wisdom formulas for table and collection cells, expands the formula function library, and improves PDF rendering performance for long tables. It also fixes text sizing in text and textarea fields and keyboard navigation when tabbing through fields.
+
+<Warning>
+**Before upgrading:** Review the [upgrade steps](#upgrading-to-400-rc31) below if your Wisdom formulas use JavaScript methods or date inputs. These changes affect existing document formulas as well as the new Wisdom cell formulas.
+</Warning>
+
+🚀 **New Features**
+
+<span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #10b981', borderRadius: '6px', color: '#10b981', fontWeight: '600', fontSize: '13px', marginBottom: '12px'}}>ADDED</span>
+
+### Wisdom formulas for table and collection cells
+
+Text and label (`block`) columns can now use Wisdom to calculate values from other columns in the same row. Calculations can depend on other calculated cells and work within nested collection schemas.
+
+**To enable Wisdom cell formulas:**
+
+1. Pass `features={{ wisdomCellFormulas: true }}` to `JoyDoc` in edit mode to show the builder setting.
+2. Select a table or collection, then choose **Cell formula engine → Joyfill Formulas (Cross Platform)**. This saves `formulaEngine: "wisdom"` on the field. You can also set this property directly in your document JSON.
+3. Set a text or label column's default `value` to a formula beginning with `=`, such as `=quantity * unitPrice`. Reference column `_id` values, not their display titles.
+
+The feature flag controls the setting's visibility only. Saved Wisdom fields calculate even when the flag is off or omitted. Fields without the Wisdom engine continue using legacy Excel-style cell formulas.
+
+**SDK support:** `formulaEngine: "wisdom"` is supported only by the **JS, iOS, and Kotlin SDKs**. It is **not supported by the React Native SDK**.
+
+- Blank cells inherit their column formula. A cell can override it with a formula or literal value; clearing the override restores the column formula.
+- References are case-insensitive and limited to the current row and collection schema. Cross-row references, ranges, and document field references are not supported in cell formulas.
+- Calculated values appear in grid, input-group, rich-text, mapped-cell, and readonly views, and in exports including `getJoyDocPrintHtml`. Stored formulas are preserved.
+
+See [Wisdom cell formula setup and examples](/web/guides/formulas#wisdom-cell-formulas) for configuration and known label limitations.
+
+### New Wisdom functions
+
+The following additions are available to both document formulas and Wisdom cell formulas:
+
+| Category | Additions |
+| --- | --- |
+| Math and arrays | `avg` (alias of `average`), `unique`, and `sort` |
+| Text | `trim` and `substring(text, start, length?)` |
+| Dates and times | `hour`, `minute`, `second`, `time`, and `formatDate` |
+| Date arithmetic | Optional time components in `date`, plus hours, minutes, and seconds in `dateAdd` and `dateSubtract`, including fractional sub-day amounts |
+
+See the [Wisdom function reference](/web/guides/formulas#built-in-functions) for syntax and examples. `substring` uses a zero-based start and a character count. Use `formatDate(value, "YYYY-MM-DD HH:mm:ss", "UTC")` for a consistent display timezone; omitting the timezone uses the device's timezone.
+
+⚡ **Performance Improvements**
+
+<span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #f97316', borderRadius: '6px', color: '#f97316', fontWeight: '600', fontSize: '13px', marginBottom: '12px'}}>CHANGED</span>
+
+- **Faster PDF rendering for long tables:** Print HTML from `getJoyDocPrintHtml` allows paged renderers to finish and release pages incrementally, reducing rendering time and memory use for long tables and collections.
+- **Print layout adjustments:** Shorter documents may fit slightly more content at the bottom of a page. Pages beginning with a table can shift by about 3 pixels to match Chrome's print layout.
+
+🛠️ **Bug Fixes**
+
+<span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #ef4444', borderRadius: '6px', color: '#ef4444', fontWeight: '600', fontSize: '13px', marginBottom: '12px'}}>FIXED</span>
+
+- **Textarea overflow:** Textareas on float-layout PDF pages no longer clip their first line when `textOverflow` is unset or empty. Explicit ellipsis continues to clip.
+- **Text auto-shrink:** Ruled textareas retain the lines that fit, and grid PDF exports correctly honor reduced font sizes and line limits.
+- **Auto height and auto shrink:** Enabling either setting in the builder now turns off the other. Existing templates with both enabled keep that combination until you change a sizing toggle; their exports grow at the reduced font size.
+- **Keyboard navigation:** Tab and Shift+Tab continue through fields in visual order when editing wrapping text fields.
+
+### Upgrading to 4.0.0-rc31
+
+1. **Replacing Legacy Excel Formulas with Wisdom Formulas In Tables** - Existing legacy Excel-style cell formulas are not compatible with wisdom. DO NOT change to wisdom formula engine for a table that already uses the legacy Excel Formula syntax.
+
+---
+
 ## 4.0.0-rc30
 
 **Release Date:** November 18, 2026
