@@ -3,15 +3,11 @@ title: "Formulas"
 icon: "calculator"
 ---
 
-Joyfill Wisdom formulas calculate values from expressions, with automatic recalculation when their inputs change. Document formulas reference fields across a document. Starting in Web SDK **4.0.0-rc31**, Wisdom cell formulas also calculate text and label values from other columns in the same table or collection row.
-
-<Note>
-Wisdom cell formulas and the new functions described below require Web SDK **4.0.0-rc31 or later**. See the [release notes](/web/changelogs/releases#400-rc31) and [Wisdom compatibility](#wisdom-compatibility) before upgrading existing formulas.
-</Note>
-
 ## Overview
 
 Formulas allow you to create calculated fields that automatically update based on other field values. The formula system handles dependency resolution automatically, ensuring formulas are evaluated in the correct order even when fields depend on each other.
+
+Joyfill Wisdom formulas calculate values from expressions, with automatic recalculation when their inputs change. Document formulas reference fields across a document. Wisdom cell formulas also calculate text and label values from other columns in the same table or collection row.
 
 **Key Features:**
 
@@ -53,7 +49,7 @@ function MyForm() {
 
 ## Wisdom Cell Formulas
 
-Wisdom cell formulas run in **text** and **label (`block`)** columns of tables and collections. Other column types can provide inputs to a formula, but do not evaluate formulas themselves.
+Wisdom cell formulas run ONLY in **text** and **label (`block`)** columns. Other column types can provide inputs to a formula, but do not evaluate formulas themselves.
 
 ### Enable Wisdom for a table or collection
 
@@ -97,7 +93,7 @@ The row displays `2.25` in `total` and `Total: 2.25` in `label`. In a collection
 
 | Cell value | Behavior |
 | --- | --- |
-| Missing, `null`, or `""` | Uses the column's formula, if one is defined. |
+| Missing, `null`, or `""` | Uses/inherits the column's formula, if one is defined. |
 | A formula beginning with `=` | Uses the cell's formula instead of the column formula. |
 | A literal value, including `0`, `false`, or whitespace | Overrides the column formula. |
 
@@ -113,13 +109,7 @@ Calculated results are displayed without replacing stored formulas. They are sup
 - **Control rounding.** Results display `0` as `0`, `false` as `false`, and `null` as blank. Decimals are not rounded automatically; use `round(value, decimalPlaces)`.
 - **Check errors.** Unknown references, circular dependencies, and evaluation failures display `Error`. Formulas that depend on a failed formula also display `Error`.
 
-Title and column-letter references remain fallback aliases for existing templates, but are deprecated. Use column IDs for new formulas. Fields whose engine is missing, `"legacy"`, or unrecognized continue using the legacy Excel-style parser. Review existing expressions before switching a field to Wisdom.
-
-### Known cell formula limitations
-
-<Warning>
-In 4.0.0-rc31, calculated labels can appear blank in row-edit forms, including the rich-text row editor. Required-label validation can reject inherited formulas returning `0` or `false`, while an explicit `=null` formula can incorrectly pass. Check these cases before relying on calculated labels in row forms or required-field validation.
-</Warning>
+Title and column-letter references remain fallback aliases for existing templates, but are deprecated. Use column IDs for new formulas. Fields whose engine is missing, `"legacy"`, or unrecognized continue using the legacy Excel-style parser but only in the Web SDK. Review existing expressions before switching a field to Wisdom.
 
 ## How Formulas Work
 
