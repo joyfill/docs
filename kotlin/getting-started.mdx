@@ -30,6 +30,31 @@ Check `versions` for the latest version.
 > ⚠️ See migration notes in `migration-guide` if you are upgrading from v1
 > 
 
+**Add a Ktor engine for network images**
+
+Image fields load `http(s)` URLs with Coil over Ktor. The SDK does not ship a Ktor engine, so add one for each platform you target. Without an engine, network images don't load and the field shows its error state.
+
+```kotlin
+// Android (app/build.gradle.kts)
+dependencies {
+    implementation("io.ktor:ktor-client-okhttp:<ktor-version>") // or ktor-client-android
+}
+```
+
+In a Kotlin Multiplatform project, add an engine per target:
+
+```kotlin
+kotlin {
+    sourceSets {
+        androidMain.dependencies { implementation("io.ktor:ktor-client-okhttp:<ktor-version>") }
+        iosMain.dependencies { implementation("io.ktor:ktor-client-darwin:<ktor-version>") }
+        jvmMain.dependencies { implementation("io.ktor:ktor-client-cio:<ktor-version>") } // or ktor-client-java
+    }
+}
+```
+
+Use the Ktor version the SDK depends on (listed in the release notes). Ktor follows HTTP redirects (301, 302, 303, 307 and 308, including to another host) by default, so image URLs that redirect, such as signed storage links, load without extra setup. A redirect loop or a redirect to a missing image shows the normal image error state.
+
 **Sync your project**
 
 After adding the dependency, sync your project by clicking the **Sync Now** button that appears at the top of the file, or by selecting **File** > **Sync Project with Gradle Files**.
