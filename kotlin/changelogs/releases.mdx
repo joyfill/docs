@@ -14,7 +14,6 @@ icon: "android"
 
 <span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #f97316', borderRadius: '6px', color: '#f97316', fontWeight: '600', fontSize: '13px', marginBottom: '12px', marginTop: '16px'}}>CHANGED</span>
 
-- Formulas — dates written as text, such as `"2024-01-15T10:00:00Z"`, are no longer read as dates. `date` and `formatDate` give no value for them, and `year`, `hour`, `dateAdd` and similar functions give `0`. Use a date field or `date(year, month, day, ...)` instead. Dates are still shown as ISO-8601 text (**behaviour change**)
 - Pages — `PageEvent.PageCreate` now reports the new copy, not the page it was copied from (**behaviour change**)
 - Pages — `ComponentEvent.PageEvent` has a new subclass, `PageUpdate`, so an exhaustive `when` over it needs a new branch (**behaviour change**)
 
