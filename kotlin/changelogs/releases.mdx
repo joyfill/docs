@@ -8,19 +8,19 @@ icon: "android"
 
 <span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #10b981', borderRadius: '6px', color: '#10b981', fontWeight: '600', fontSize: '13px', marginBottom: '12px'}}>ADDED</span>
 
-- Row Duplication — added `DisplayConfig.clearHiddenColumnsOnDuplicate`. When on, a duplicated row leaves the cells of hidden columns blank, in tables and collections. Off by default
-- Row Duplication — added the column property `keepOnDuplicate`. A column with it set keeps its values when a row is duplicated, even if it is hidden
-- Pages — a page that can be copied now has a "…" menu with Duplicate, Rename and Delete. Copying asks for the new page's name, and Rename changes the name of the page in every view. A rename sends `PageUpdate` to `onChange`
+- Row Duplication — set `DisplayConfig.clearHiddenColumnsOnDuplicate` to leave hidden columns empty when a row is duplicated in a table or collection. Off by default
+- Row Duplication — a column with `keepOnDuplicate: true` keeps its value when a row is duplicated, even while it is hidden
+- Pages — pages that can be copied now have a "…" menu with Duplicate, Rename and Delete. Duplicate asks for the new page's name. Rename changes the page name in every view and sends `ComponentEvent.PageEvent.PageUpdate` to `onChange`
 
 <span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #f97316', borderRadius: '6px', color: '#f97316', fontWeight: '600', fontSize: '13px', marginBottom: '12px', marginTop: '16px'}}>CHANGED</span>
 
-- Wisdom Formulas — date text such as ISO-8601 is no longer read as a date: `date("…")` and `formatDate` give no value, and `year`, `hour`, `dateAdd` and the like return `0`. Use a date field or `date(y, m, d, …)`. Dates still show as ISO-8601 text (**behaviour change**)
-- Pages — `PageEvent.PageCreate` now reports the new copy instead of the page it was copied from (**behaviour change**)
-- Pages — `ComponentEvent.PageEvent` has a new subclass, `PageUpdate`, for renames. An exhaustive `when` over it needs a new branch (**behaviour change**)
+- Formulas — dates written as text, such as `"2024-01-15T10:00:00Z"`, are no longer read as dates. `date` and `formatDate` give no value for them, and `year`, `hour`, `dateAdd` and similar functions give `0`. Use a date field or `date(year, month, day, ...)` instead. Dates are still shown as ISO-8601 text (**behaviour change**)
+- Pages — `PageEvent.PageCreate` now reports the new copy, not the page it was copied from (**behaviour change**)
+- Pages — `ComponentEvent.PageEvent` has a new subclass, `PageUpdate`, so an exhaustive `when` over it needs a new branch (**behaviour change**)
 
 <span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #f97316', borderRadius: '6px', color: '#f97316', fontWeight: '600', fontSize: '13px', marginBottom: '12px', marginTop: '16px'}}>FIXED</span>
 
-- Column Logic — when column logic shows or hides a column, rows that already exist now show or hide their cells in that column too
+- Column Logic — when column logic shows or hides a column, existing rows now show or hide their cells in that column too. Before, only new rows did
 
 ## 2.0.0-RC35
 
