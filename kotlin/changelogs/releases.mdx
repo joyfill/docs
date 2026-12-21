@@ -4,33 +4,55 @@ description: "Complete changelog of Joyfill Kotlin Multiplatform SDK releases"
 icon: "android"
 ---
 
+## 2.0.0-RC37
+
+<span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #f97316', borderRadius: '6px', color: '#f97316', fontWeight: '600', fontSize: '13px', marginBottom: '12px', marginTop: '16px'}}>CHANGED</span>
+
+- Maintenance release. No API or behaviour changes
+
+## 2.0.0-RC36
+
+<span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #10b981', borderRadius: '6px', color: '#10b981', fontWeight: '600', fontSize: '13px', marginBottom: '12px'}}>ADDED</span>
+
+- Row Duplication — set `DisplayConfig.clearHiddenColumnsOnDuplicate` to leave hidden columns empty when a row is duplicated in a table or collection. Off by default
+- Row Duplication — a column with `keepOnDuplicate: true` keeps its value when a row is duplicated, even while it is hidden
+- Pages — when page duplication is on, pages that can be copied have a "…" menu with Duplicate and Rename, plus Delete when deleting is allowed. Duplicate asks for the new page's name. Rename changes the page name in every view and sends `ComponentEvent.PageEvent.PageUpdate` to `onChange`
+
+<span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #f97316', borderRadius: '6px', color: '#f97316', fontWeight: '600', fontSize: '13px', marginBottom: '12px', marginTop: '16px'}}>CHANGED</span>
+
+- Formulas — for date calculations, use a date field, epoch milliseconds or `date(2026, 1, 8)` instead of ISO text like `"2026-01-08"`. Passing text to `year` can now return `0` (**behaviour change**)
+- Pages — `PageEvent.PageCreate` now reports the new copy, not the page it was copied from (**behaviour change**)
+- Pages — `ComponentEvent.PageEvent` has a new subclass, `PageUpdate`, so an exhaustive `when` over it needs a new branch (**behaviour change**)
+
+<span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #f97316', borderRadius: '6px', color: '#f97316', fontWeight: '600', fontSize: '13px', marginBottom: '12px', marginTop: '16px'}}>FIXED</span>
+
+- Column Logic — when column logic shows or hides a column, existing rows now show or hide their cells in that column too. Before, only new rows did
+
 ## 2.0.0-RC35
 
 <span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #10b981', borderRadius: '6px', color: '#10b981', fontWeight: '600', fontSize: '13px', marginBottom: '12px'}}>ADDED</span>
 
-- Row Delete Confirmation — added `FormConfig.rowDeleteConfirmation` (`RowDeleteConfirmationConfig`) for a confirmation prompt before row deletes, with configurable copy and `{count}` for bulk deletes. Off by default
-- Wisdom Formulas — added functions `iff`, `average`/`avg`, `join`, `unique`, `sort`, `trim`, `toString`, `substring`, `time`, `hour`/`minute`/`second`, `formatDate`, and optional time arguments for `date`
-- Wisdom Formulas — `formatDate(date, format, timezone?)` supports dayjs-style tokens: `YYYY YY MMMM MMM MM M DD D dddd ddd dd d HH H hh h mm m ss s SSS Z ZZ A a`. Text inside `[...]` stays as written. Without a time zone, a table or collection cell uses its row's time zone
-- Cell Formulas — a formula can reference a column by its `_id`, in any case, including ids that start with a digit
+- Row Delete Confirmation — set `FormConfig.rowDeleteConfirmation` to show a confirmation dialog before rows are deleted from a table or collection. The title, description and button texts can be changed, with separate texts for bulk deletes where `{count}` is replaced by the number of rows. Off by default. Deletes from code (`rows.delete(...)`) never ask
+- Formulas — new functions `iff`, `average` (or `avg`), `join`, `unique`, `sort`, `trim`, `toString`, `substring`, `time`, `hour`, `minute`, `second` and `formatDate`. `date` now also takes an hour, minute and second
+- Formulas — `formatDate(date, format, timezone?)` formats a date with Day.js-style tokens, for example `formatDate(date, "YYYY-MM-DD HH:mm")`. In a table or collection cell, a formula that names no time zone uses the row's time zone
+- Cell Formulas — a formula can reference a column by its id, including ids that start with a digit
 
 <span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #f97316', borderRadius: '6px', color: '#f97316', fontWeight: '600', fontSize: '13px', marginBottom: '12px', marginTop: '16px'}}>CHANGED</span>
 
-- Cell Formulas — table and collection cell formulas now evaluate only when the field opts into the Wisdom engine via `formulaEngine: "wisdom"`. Without it, `=…` values show as written (**behaviour change**)
-- Cell Formulas — only text and label (block) columns display cell-formula results. Other column types keep the formula as plain text (**behaviour change**)
-- Cell Formulas — an unknown name or function, or a formula that refers back to itself, now shows `Error` instead of a blank (**behaviour change**)
-- Cell Formulas — tapping a formula cell shows its formula and lets you edit it. Away from the cell it shows the result
-- Cell Formulas — `=A-2` now subtracts. It was read as `A`
-- Wisdom Formulas — dates are read the same way everywhere: an ISO date-time, a date-time without a zone (taken as UTC), or a plain date (midnight UTC). For text that isn't a valid date, `date` and `formatDate` give no value, while functions such as `year`, `hour` and `dateAdd` return `0` (**behaviour change**)
-- Column IDs — the builder no longer makes column ids that start with a digit
+- Cell Formulas — table and collection cell formulas now run only when the field sets `formulaEngine: "wisdom"`. Otherwise a value starting with `=` is shown as plain text (**behaviour change**)
+- Cell Formulas — only text and label columns evaluate formulas and show their results. Other column types don't evaluate formulas (**behaviour change**)
+- Cell Formulas — a formula with an unknown name or function, or one that depends on itself, now shows `Error` instead of an empty cell (**behaviour change**)
+- Cell Formulas — in an editable text cell, tap the cell to see and change its formula. The result shows again when you leave the cell
+- Formulas — dates written as text are now read the same way as in the other SDKs: a date with a time zone is exact, a date and time without one is UTC, and a date alone is midnight UTC. Text that isn't a valid date now gives no value in `date` and `formatDate`, and `0` in `year`, `hour`, `dateAdd` and similar functions (**behaviour change**)
 
 <span style={{display: 'inline-block', padding: '4px 12px', border: '1.5px solid #f97316', borderRadius: '6px', color: '#f97316', fontWeight: '600', fontSize: '13px', marginBottom: '12px', marginTop: '16px'}}>FIXED</span>
 
-- Date Cells — table and collection date cells now show and save dates in their row's time zone, in the table preview, the full table and the row form
-- Screen Rotation (Android) — answers stay when the screen rotates. A date or time picked in an open picker, and a signature being drawn, are kept too
+- Date Cells — table and collection date cells now show and save dates in their row's time zone, not the device's, in the table preview and the row form
+- Screen Rotation (Android) — answers are kept when the screen rotates, along with a date or time picked in an open picker and a signature being drawn
 - Date Picker — after rotating back to portrait, the date picker shows the calendar again instead of the text input
-- Signatures — a deleted signature stays deleted after rotation, and the delete confirmation stays open
-- Nested Tables — a new nested row no longer takes values from a filter on the parent table
-- Page Duplication — copying a page no longer copies formulas from other pages
+- Signatures — after rotation, a deleted signature stays deleted and the "Delete Signature" confirmation stays open
+- Nested Tables — with a filter on the parent table, a new nested row no longer takes values from that filter
+- Page Duplication — copying a page no longer adds unused copies of other pages' formulas
 
 ## 2.0.0-RC34
 
